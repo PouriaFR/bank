@@ -564,19 +564,35 @@ public class MenuCustomer {
         register.setId("loginButton");
         register.setOnAction(e -> {
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-            LocalDate datePay = LocalDate.parse(dateRepay.getText() , formatter);
+            LocalDate datePay;
+            try {
+                datePay = LocalDate.parse(dateRepay.getText().trim(), formatter);
+            } catch (java.time.format.DateTimeParseException ex) {
+                Methods.showErrorAlert("تاریخ را به شکل 17/05/1402 وارد کنید");
+                return;
+            }
+            if (datePay.isBefore(loan.getLastPaymentDate())) {
+                Methods.showErrorAlert("تاریخ نمی‌تواند قبل از تاریخ وام یا آخرین پرداخت باشد");
+                return;
+            }
 
             Account cAccount = LoginPage.selectedCustomer.findAccount(accountNumber.getText());
+            if (cAccount == null) {
+                Methods.showErrorAlert("حسابی با این شماره پیدا نشد");
+                return;
+            }
+
             try {
-                cAccount.secureWithdrawForLoan((int) loan.installmentPerMonth(), passWord.getText(), loan, datePay); // Paying monthly installment
+                int amount = (int) Math.round(loan.installmentPerMonth());
+                cAccount.secureWithdrawForLoan(amount, passWord.getText(), loan, datePay); // Paying monthly installment
+                // reload the page so the new values are shown
+                SceneManager.switchTo(loan.isActive() ? "loanRepayInfo" : "customerMenu");
             } catch (IncorrectPasswordException a) {
                 Methods.showErrorAlert("رمز وارد شده صحیح نمی باشد");
-                System.out.println(a.getMessage());
             } catch (InvalidAmountException b) {
-                System.out.println(b.getMessage());
+                Methods.showErrorAlert("مبلغ قسط معتبر نیست");
             } catch (InsufficientBalanceException c) {
                 Methods.showErrorAlert("موجودی کافی نمی باشد");
-                System.out.println(c.getMessage());
             }
         });
 
