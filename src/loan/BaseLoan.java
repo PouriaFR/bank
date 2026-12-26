@@ -66,6 +66,10 @@ public abstract class   BaseLoan {
 
     public abstract  double installmentPerMonth();
 
+    public LocalDate getLastPaymentDate() {
+        return nowPayTime;
+    }
+
     public boolean isActive() {
         return active;
     }
@@ -106,9 +110,13 @@ public abstract class   BaseLoan {
             System.out.println("Penalty of: " + ((long) penalty) + " Toman applied due to " + (monthsSinceStart - 1) + " months delay.");
         }
 
-        if (paidAmount >= totalAmount) {
+        // less than 1 Toman left counts as fully paid (floating point rounding)
+        if (getRemainingAmount() < 1) {
             closeLoan();
             System.out.println("Loan is fully paid and now closed.");
+        } else if (fDuration <= 0) {
+            // a late penalty is still unpaid: add one more installment for it
+            fDuration = 1;
         }
     }
 
